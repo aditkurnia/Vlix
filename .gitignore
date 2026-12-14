@@ -1,0 +1,16 @@
+# Rust / Tauri
+target/
+src-tauri/target/
+src-tauri/gen/android/app/build/
+src-tauri/gen/android/.gradle/
+src-tauri/gen/android/local.properties
+*.apk
+*.aab
+*.keystore
+*.jks
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.idea/
+*.iml

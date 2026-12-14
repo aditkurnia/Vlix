@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>KatsuoFlix</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Top App Bar -->
+  <header class="top-bar">
+    <div class="brand">
+      <span class="brand-logo">K</span>
+      <span class="brand-name">KATSUOFLIX</span>
+    </div>
+    <div class="top-actions">
+      <button id="btn-open-add" class="icon-btn primary-pill" title="Tambah Video Lokal">+ Tambah</button>
+      <button id="btn-open-settings" class="icon-btn" title="Pengaturan">⚙️</button>
+    </div>
+  </header>
+
+  <!-- Update Available Banner -->
+  <div id="update-banner" class="update-banner hidden">
+    <div class="update-info">
+      <strong id="update-title">Pembaruan Tersedia!</strong>
+      <span id="update-subtitle">Versi baru siap diunduh.</span>
+    </div>
+    <button id="btn-start-update" class="btn-red-sm">Update</button>
+  </div>
+
+  <!-- Main Home View -->
+  <main id="home-view" class="main-content">
+    <!-- Hero Banner -->
+    <section id="hero-section" class="hero">
+      <div class="hero-backdrop" id="hero-backdrop"></div>
+      <div class="hero-gradient"></div>
+      <div class="hero-content">
+        <span id="hero-badge" class="badge">OFFLINE CINEMA</span>
+        <h1 id="hero-title">Selamat Datang di KatsuoFlix</h1>
+        <p id="hero-meta" class="hero-meta">Tambahkan film, serial TV, atau anime lokal Anda.</p>
+        <p id="hero-synopsis" class="hero-synopsis">Nikmati koleksi video lokal dengan tampilan ala Netflix, metadata otomatis, subtitle, dan 100% offline.</p>
+        <div class="hero-buttons">
+          <button id="hero-play-btn" class="btn-white hidden">▶ Putar</button>
+          <button id="hero-detail-btn" class="btn-glass hidden">ℹ Detail</button>
+          <button id="hero-add-btn" class="btn-red">+ Tambah Video</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Horizontal Carousels -->
+    <section id="carousels-container" class="carousels"></section>
+  </main>
+
+  <!-- Detail Modal -->
+  <div id="detail-modal" class="modal hidden">
+    <div class="modal-sheet">
+      <button class="modal-close" data-close="detail-modal">✕</button>
+      <div class="detail-hero">
+        <img id="detail-backdrop" class="detail-backdrop" alt="Backdrop" />
+        <div class="detail-hero-grad"></div>
+        <div class="detail-header">
+          <img id="detail-poster" class="detail-poster" alt="Poster" />
+          <div class="detail-title-box">
+            <span id="detail-category-badge" class="badge">FILM</span>
+            <h2 id="detail-title"></h2>
+            <p id="detail-submeta" class="muted"></p>
+          </div>
+        </div>
+      </div>
+      <div class="detail-body">
+        <div id="detail-genres" class="genre-chips"></div>
+        <p id="detail-synopsis" class="detail-synopsis"></p>
+        <div class="detail-actions">
+          <button id="detail-add-ep-btn" class="btn-glass">+ Tambah Episode</button>
+          <button id="detail-delete-btn" class="btn-danger-outline">Hapus Judul</button>
+        </div>
+        <h3 class="section-heading">Daftar Episode / File</h3>
+        <div id="detail-episodes" class="episode-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Local Media Modal -->
+  <div id="add-modal" class="modal hidden">
+    <div class="modal-sheet">
+      <button class="modal-close" data-close="add-modal">✕</button>
+      <div class="modal-pad">
+        <h2>Tambah Video Lokal</h2>
+
+        <label class="field-label">Kategori</label>
+        <div class="category-tabs">
+          <button class="cat-tab active" data-cat="movie">Film</button>
+          <button class="cat-tab" data-cat="series">Serial TV</button>
+          <button class="cat-tab" data-cat="anime">Anime</button>
+        </div>
+
+        <label class="field-label" for="meta-search-input">Cari Judul (Auto-Search)</label>
+        <input id="meta-search-input" type="text" class="text-input" placeholder="Ketik judul film, series, atau anime..." />
+        <div id="search-status" class="muted small-note"></div>
+        <div id="search-results" class="search-results"></div>
+
+        <div id="selected-meta-preview" class="selected-meta hidden"></div>
+
+        <div class="form-row">
+          <div>
+            <label class="field-label" for="season-input">Season</label>
+            <input id="season-input" type="number" min="1" value="1" class="text-input" />
+          </div>
+          <div>
+            <label class="field-label" for="episode-input">Episode</label>
+            <input id="episode-input" type="number" min="1" value="1" class="text-input" />
+          </div>
+        </div>
+
+        <label class="field-label" for="ep-title-input">Judul Episode (Opsional)</label>
+        <input id="ep-title-input" type="text" class="text-input" placeholder="Otomatis jika kosong" />
+
+        <label class="field-label">File Video Lokal (.mp4, .mkv, .webm)</label>
+        <div class="file-picker-row">
+          <input id="video-path-input" type="text" class="text-input" placeholder="/storage/emulated/0/Movies/..." readonly />
+          <button id="btn-pick-video" class="btn-glass">Pilih</button>
+        </div>
+
+        <label class="field-label">Subtitle Opsional (.srt, .vtt)</label>
+        <div class="file-picker-row">
+          <input id="sub-path-input" type="text" class="text-input" placeholder="Opsional..." readonly />
+          <button id="btn-pick-sub" class="btn-glass">Pilih</button>
+        </div>
+
+        <button id="btn-save-media" class="btn-red full-width">Simpan ke Library Offline</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings & Updater Modal -->
+  <div id="settings-modal" class="modal hidden">
+    <div class="modal-sheet">
+      <button class="modal-close" data-close="settings-modal">✕</button>
+      <div class="modal-pad">
+        <h2>Pengaturan & Pembaruan</h2>
+        <label class="field-label" for="tmdb-key-input">TMDb API Key (Film & Series)</label>
+        <input id="tmdb-key-input" type="password" class="text-input" placeholder="Masukkan TMDb API Key v3..." />
+
+        <label class="field-label" for="omdb-key-input">OMDb API Key (Alternatif Film & Series)</label>
+        <input id="omdb-key-input" type="password" class="text-input" placeholder="Opsional..." />
+
+        <label class="field-label" for="github-repo-input">Repository GitHub (Auto-Update)</label>
+        <input id="github-repo-input" type="text" class="text-input" placeholder="aditkurnia/Vlix" />
+
+        <button id="btn-save-settings" class="btn-red full-width">Simpan Pengaturan</button>
+
+        <hr class="divider" />
+        <h3>Pembaruan Aplikasi (GitHub Releases)</h3>
+        <p id="updater-status-text" class="muted">Tekan tombol di bawah untuk mengecek versi APK terbaru.</p>
+        <div id="update-progress-wrap" class="progress-wrap hidden">
+          <div id="update-progress-bar" class="progress-bar"></div>
+        </div>
+        <button id="btn-check-update" class="btn-glass full-width">Cek Pembaruan Sekarang</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Video Player Overlay -->
+  <div id="player-overlay" class="player-overlay hidden">
+    <div class="player-top">
+      <button id="btn-close-player" class="icon-btn">← Kembali</button>
+      <div class="player-title-wrap">
+        <strong id="player-title">Memutar Video</strong>
+        <span id="player-subtitle" class="muted"></span>
+      </div>
+    </div>
+    <video id="video-player" controls autoplay playsinline crossorigin="anonymous"></video>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

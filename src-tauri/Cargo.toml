@@ -1,0 +1,37 @@
+[package]
+name = "katsuo-flix"
+version = "0.1.0"
+description = "Offline Netflix-style movie, series, and anime player for Android built with Rust & Tauri v2"
+authors = ["aditkurnia"]
+edition = "2021"
+
+[lib]
+name = "katsuo_flix_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+tauri-plugin-fs = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["full"] }
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "stream"] }
+futures-util = "0.3"
+uuid = { version = "1", features = ["v4"] }
+chrono = { version = "0.4", features = ["serde"] }
+urlencoding = "2"
+thiserror = "2"
+axum = "0.8"
+tokio-util = { version = "0.7", features = ["io"] }
+mime_guess = "2"
+
+[profile.release]
+panic = "abort"
+codegen-units = 1
+lto = true
+opt-level = "s"
+strip = true
