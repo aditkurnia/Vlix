@@ -49,10 +49,11 @@ impl MetadataClient {
                     self.search_omdb(trimmed, category, settings.omdb_api_key.trim())
                         .await
                 } else {
-                    Err(MetadataError::MissingApiKey(
-                        "Masukkan TMDb API Key atau OMDb API Key di Pengaturan untuk mencari Film/Series."
-                            .to_string(),
-                    ))
+                    match category {
+                        MediaCategory::Series => self.search_tvmaze(trimmed).await,
+                        MediaCategory::Movie => self.search_itunes_movie(trimmed).await,
+                        MediaCategory::Anime => self.search_jikan(trimmed).await,
+                    }
                 }
             }
         }
@@ -271,6 +272,108 @@ impl MetadataClient {
         Ok(results)
     }
 
+    /// TVMaze API (Series - free, no API key required)
+    async fn search_tvmaze(&self, query: &str) -> Result<Vec<MetadataSearchResult>, MetadataError> {
+        let url = format!(
+            "https://api.tvmaze.com/search/shows?q={}",
+            urlencoding::encode(query)
+        );
+        let resp: Vec<TvMazeSearchEntry> = self.http.get(&url).send().await?.json().await?;
+
+        let results = resp
+            .into_iter()
+            .take(10)
+            .map(|entry| {
+                let s = entry.show;
+                let year = s
+                    .premiered
+                    .and_then(|d| d.get(..4).map(|y| y.to_string()));
+                let poster_url = s
+                    .image
+                    .as_ref()
+                    .and_then(|img| img.original.clone().or(img.medium.clone()));
+                let studio = s
+                    .network
+                    .map(|n| n.name)
+                    .or_else(|| s.web_channel.map(|w| w.name));
+                let synopsis = s
+                    .summary
+                    .map(|html| strip_html_tags(&html))
+                    .filter(|txt| !txt.is_empty())
+                    .unwrap_or_else(|| "Sinopsis tidak tersedia.".to_string());
+
+                MetadataSearchResult {
+                    external_id: s.id.to_string(),
+                    source: "tvmaze".to_string(),
+                    category: MediaCategory::Series,
+                    title: s.name,
+                    original_title: None,
+                    year,
+                    rating: s.rating.and_then(|r| r.average),
+                    synopsis,
+                    genres: s.genres,
+                    studio,
+                    total_episodes: None,
+                    poster_url: poster_url.clone(),
+                    backdrop_url: poster_url,
+                }
+            })
+            .collect();
+
+        Ok(results)
+    }
+
+    /// iTunes Search API (Movies - free, no API key required)
+    async fn search_itunes_movie(
+        &self,
+        query: &str,
+    ) -> Result<Vec<MetadataSearchResult>, MetadataError> {
+        let url = format!(
+            "https://itunes.apple.com/search?term={}&media=movie&entity=movie&limit=10",
+            urlencoding::encode(query)
+        );
+        let resp: ItunesSearchResponse = self.http.get(&url).send().await?.json().await?;
+
+        let results = resp
+            .results
+            .into_iter()
+            .map(|m| {
+                let year = m
+                    .release_date
+                    .and_then(|d| d.get(..4).map(|y| y.to_string()));
+                let poster_url = m
+                    .artwork_url_100
+                    .map(|u| u.replace("100x100bb", "600x600bb"));
+                let genres = m
+                    .primary_genre_name
+                    .map(|g| vec![g])
+                    .unwrap_or_default();
+                let synopsis = m
+                    .long_description
+                    .or(m.short_description)
+                    .unwrap_or_else(|| "Sinopsis tidak tersedia.".to_string());
+
+                MetadataSearchResult {
+                    external_id: m.track_id.to_string(),
+                    source: "itunes".to_string(),
+                    category: MediaCategory::Movie,
+                    title: m.track_name,
+                    original_title: None,
+                    year,
+                    rating: None,
+                    synopsis,
+                    genres,
+                    studio: m.artist_name,
+                    total_episodes: Some(1),
+                    poster_url: poster_url.clone(),
+                    backdrop_url: poster_url,
+                }
+            })
+            .collect();
+
+        Ok(results)
+    }
+
     /// Download and cache poster/backdrop locally for 100% offline viewing.
     pub async fn cache_image(
         &self,
@@ -396,4 +499,80 @@ struct OmdbDetailResponse {
     genre: Option<String>,
     #[serde(rename = "Production")]
     production: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct TvMazeSearchEntry {
+    show: TvMazeShow,
+}
+
+#[derive(Deserialize)]
+struct TvMazeShow {
+    id: u64,
+    name: String,
+    #[serde(default)]
+    genres: Vec<String>,
+    premiered: Option<String>,
+    rating: Option<TvMazeRating>,
+    network: Option<TvMazeNamed>,
+    #[serde(rename = "webChannel")]
+    web_channel: Option<TvMazeNamed>,
+    image: Option<TvMazeImage>,
+    summary: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct TvMazeRating {
+    average: Option<f64>,
+}
+
+#[derive(Deserialize)]
+struct TvMazeNamed {
+    name: String,
+}
+
+#[derive(Deserialize)]
+struct TvMazeImage {
+    medium: Option<String>,
+    original: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct ItunesSearchResponse {
+    #[serde(default)]
+    results: Vec<ItunesMovie>,
+}
+
+#[derive(Deserialize)]
+struct ItunesMovie {
+    #[serde(rename = "trackId")]
+    track_id: u64,
+    #[serde(rename = "trackName")]
+    track_name: String,
+    #[serde(rename = "artistName")]
+    artist_name: Option<String>,
+    #[serde(rename = "artworkUrl100")]
+    artwork_url_100: Option<String>,
+    #[serde(rename = "releaseDate")]
+    release_date: Option<String>,
+    #[serde(rename = "primaryGenreName")]
+    primary_genre_name: Option<String>,
+    #[serde(rename = "longDescription")]
+    long_description: Option<String>,
+    #[serde(rename = "shortDescription")]
+    short_description: Option<String>,
+}
+
+fn strip_html_tags(input: &str) -> String {
+    let mut out = String::with_capacity(input.len());
+    let mut in_tag = false;
+    for ch in input.chars() {
+        match ch {
+            '<' => in_tag = true,
+            '>' => in_tag = false,
+            _ if !in_tag => out.push(ch),
+            _ => {}
+        }
+    }
+    out.trim().to_string()
 }

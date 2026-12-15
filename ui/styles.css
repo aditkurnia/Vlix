@@ -38,8 +38,8 @@ body {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 14px 16px;
-  background: linear-gradient(180deg, rgba(11,11,15,0.92) 0%, rgba(11,11,15,0) 100%);
+  padding: calc(14px + env(safe-area-inset-top, 0px)) 16px 14px;
+  background: linear-gradient(180deg, rgba(11,11,15,0.95) 0%, rgba(11,11,15,0.4) 70%, rgba(11,11,15,0) 100%);
   backdrop-filter: blur(8px);
 }
 
